@@ -59,13 +59,22 @@ def check_gradient(name, lap, eig, train, y, walks):
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--full', action='store_true')
-full = parser.parse_args().full
+parser.add_argument('--phase', choices=('qualification','evaluation'))
+parser.add_argument('--budget', type=int, choices=(48,150,300), default=48)
+args = parser.parse_args()
+full,phase,budget = args.full,args.phase,args.budget
+if (phase and not full) or (budget != 48 and not phase):
+    parser.error('the density panel requires --full and --phase')
+years = (2012,2014) if phase=='evaluation' else (2010,)
+seed_base = 4200 if phase=='evaluation' else 4100
 directory = HERE.parents[1]/'results/ushcn_full/runs' if full else HERE/'runs'
-L,d,hops,fields,stations = dataset(full=full)
+if phase:
+    directory = HERE.parents[1]/'results/ushcn_density'/phase/str(budget)/'runs'
+L,d,hops,fields,stations = dataset(full=full,years=years)
 A = L.toarray()
 n = len(stations)
 assert np.allclose(A,A.T) and np.all(d[np.triu_indices(n,1)]>0)
-assert len(list(directory.glob('*.json'))) == (17 if full else 12)
+assert len(list(directory.glob('*.json'))) == (9 if phase else 17 if full else 12)
 errors = dict(mean=0.,variance=0.,objective=0.)
 eig = linalg.eigh(A) if full else None
 gradient_errors = []
@@ -73,8 +82,21 @@ for path in sorted(directory.glob('*.json')):
     arm = json.loads(path.read_text())
     name = arm['name']
     assert arm['stations'] == stations
-    expected = {(m,g):(tr,te) for i,m in enumerate((1,7))
-                for g,tr,te in masks(fields[i],d,i)}
+    expected = {}
+    for i,values in enumerate(fields):
+        m = (1,7)[i%2]
+        order = np.random.default_rng(seed_base+i).permutation(np.flatnonzero(np.isfinite(values)))
+        for regime, tr, te in masks(values,d,i,budget=budget,seed_base=seed_base):
+            ranked = order if regime=='random' else order[np.argsort(d[order[0],order],kind='stable')]
+            legacy_test = order[48:80] if regime=='random' else order[~np.isin(order,ranked[:48])][:32]
+            np.testing.assert_array_equal(te,legacy_test)
+            np.testing.assert_array_equal(tr[:48],ranked[:48])
+            if phase and budget>48:
+                prev = 48 if budget==150 else 150
+                _,lower,targets = next(t for t in masks(values,d,i,budget=prev,seed_base=seed_base) if t[0]==regime)
+                np.testing.assert_array_equal(tr[:prev],lower)
+                np.testing.assert_array_equal(te,targets)
+            expected[years[i//2],m,regime] = tr,te
     assert len(arm['rows']) == len(expected)
     walks = None
     if name.startswith('GRF'):
@@ -84,16 +106,18 @@ for path in sorted(directory.glob('*.json')):
         walks = np.stack([m.sparse_csr_tensor.to_dense().numpy() for m in loads])
     for row in arm['rows']:
         tr,te = np.array(row['train']),np.array(row['test'])
-        assert len(np.unique(tr))==48 and len(np.unique(te))==32 and not np.intersect1d(tr,te).size
-        etr,ete = expected.pop((row['month'],row['regime']))
+        assert len(np.unique(tr))==budget and len(np.unique(te))==32 and not np.intersect1d(tr,te).size
+        year = row.get('year',2010)
+        field = fields[2*years.index(year)+int(row['month']==7)]
+        etr,ete = expected.pop((year,row['month'],row['regime']))
         np.testing.assert_array_equal(tr,etr)
         np.testing.assert_array_equal(te,ete)
         np.testing.assert_allclose(row['km'], d[np.ix_(te,tr)].min(1))
         np.testing.assert_array_equal(row['hops'], hops[np.ix_(te,tr)].min(1))
-        raw = fields[int(row['month']==7),tr]
+        raw = field[tr]
         sd,avg = raw.std(),raw.mean()
         y = (raw-avg)/sd
-        if full and row['month']==1 and row['regime']=='random' and name not in ('IDW','Matern2'):
+        if full and phase!='evaluation' and row['month']==1 and row['regime']=='random' and name not in ('IDW','Matern2'):
             gradient_errors.append(check_gradient(name,L,eig,tr,y,walks))
         p = np.array(row['parameters'])
         if name=='IDW':
@@ -129,13 +153,13 @@ for path in sorted(directory.glob('*.json')):
         for key,actual in [('mean',avg+sd*pred),('variance',var*sd**2)]:
             assert np.isfinite(actual).all() and np.isfinite(row[key]).all()
             errors[key] = max(errors[key],np.max(abs(actual-row[key])))
-        truth = fields[int(row['month']==7),te]
+        truth = field[te]
         sq = (avg+sd*pred-truth)**2
         obsvar = var*sd**2
         assert np.all(obsvar>0)
         np.testing.assert_allclose(row['sq'],sq,atol=1e-6,rtol=1e-8)
         np.testing.assert_allclose(row['nlpd'],.5*(np.log(2*np.pi*obsvar)+sq/obsvar),atol=1e-6,rtol=1e-8)
-if full:
+if gradient_errors:
     print("Dense-reference gradient max scaled difference", max(gradient_errors))
 print(errors)
 assert max(errors.values())<1e-6
