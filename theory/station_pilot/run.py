@@ -158,7 +158,7 @@ def run(name,seed,*,full=False,phase=None,budget=48):
                 pred = idw(d[np.ix_(test,train)],y)
                 var = np.full(len(test),variance)
             elif matern:
-                pred,var = precision_fit(fit.x,L,train,y,int(name[-1]),test)
+                pred,var = precision_fit(params,L,train,y,int(name[-1]),test)
             else:
                 with torch.no_grad():
                     cross = block(p,test,train)
