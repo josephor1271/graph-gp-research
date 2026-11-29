@@ -41,9 +41,9 @@ def idw(dist,y):
     weights = dist**-2
     return (weights@y)/weights.sum(1)
 
-def run(name,seed):
+def run(name,seed,*,full=False):
     start = clock()
-    L,d,hops,fields,stations = dataset()
+    L,d,hops,fields,stations = dataset(full=full)
     common = clock()-start
     start = clock()
     n = L.shape[0]
@@ -87,6 +87,8 @@ def run(name,seed):
                 else:
                     grad, = torch.autograd.grad(loss,p)
                 return loss.item(),grad.numpy()
+            check_s = 0.
+            gradient_error = None
             status = []
             params = []
             if name=='IDW':
@@ -99,6 +101,31 @@ def run(name,seed):
                     starts = [(np.array([0.,h,-2.]),[(-9,6),(-6,4),(-9,3)]) for h in (-1.,-3.)]
                 if grf:
                     starts = [(np.r_[1.,s,.12,0.,0.,-2.],[(-10,10)]*5+[(-9,3)]) for s in (-.4,-.75)]
+                if full and month == 0 and regime == 'random':
+                    check_start = clock()
+                    starts = list(starts)
+                    x = starts[0][0]
+                    if matern:
+                        shape = L.toarray()+np.exp(x[1])*np.eye(n)
+                        inv = linalg.solve(shape, np.eye(n)[:,train], assume_a='pos')
+                        K = np.exp(x[0])*(inv.T@inv)
+                        S = K+np.exp(x[-1])*np.eye(len(train))
+                        # dQ^-2/dlog(shift) = -2 shift Q^-3.
+                        dshift = -2*np.exp(x[0]+x[1])*inv.T@linalg.solve(shape,inv,assume_a='pos')
+                        alpha_ref = linalg.solve(S,y,assume_a='pos')
+                        weight = linalg.inv(S)-np.outer(alpha_ref,alpha_ref)
+                        grad = np.array([.5*np.sum(weight*dk) for dk in
+                                         (K,dshift,np.exp(x[-1])*np.eye(len(train)))])
+                    else:
+                        grad = objective(x)[1]
+                    def value(z):
+                        result = objective(z)
+                        return result if matern else result[0]
+                    steps = np.eye(len(x))*1e-5
+                    fd = np.array([(value(x+h)-value(x-h))/2e-5 for h in steps])
+                    gradient_error = float(np.max(abs(fd-grad)/np.maximum(1,abs(grad))))
+                    assert gradient_error <= 1e-4, (name,gradient_error)
+                    check_s = clock()-check_start
                 fits = [minimize(objective,x,jac=None if matern else True,bounds=bounds,method='L-BFGS-B',
                                  options=dict(maxiter=100,ftol=1e-9)) for x,bounds in starts]
                 fit = min(fits,key=lambda r:r.fun)
@@ -111,7 +138,7 @@ def run(name,seed):
                 if not matern:
                     chol = torch.linalg.cholesky(block(p,train,train)+torch.eye(len(train))*p[-1].exp())
                     alpha = torch.cholesky_solve(Y[:,None],chol)
-            train_s = clock()-start
+            train_s = clock()-start-check_s
             start = clock()
             if name=='IDW':
                 pred = idw(d[np.ix_(test,train)],y)
@@ -137,8 +164,24 @@ def run(name,seed):
                 mean=pred.tolist(),variance=var.tolist(),sq=sq.tolist(),nlpd=nlpd.tolist(),parameters=params,
                 status=status,km=d[np.ix_(test,train)].min(1).tolist(),hops=hops[np.ix_(test,train)].min(1).tolist(),
                 train_s=train_s,predict_s=prediction_s,peak_rss_bytes=peak))
-    (HERE/'runs').mkdir(exist_ok=True)
-    (HERE/'runs'/f'{name}-{seed}.json').write_text(json.dumps(dict(name=name,seed=seed,stations=stations,
+            if full:
+                report[-1].update(selected_success=True if name=='IDW' else bool(fit.success),
+                                  objective=None if name=='IDW' else float(fit.fun),
+                                  gradient_error=gradient_error,check_s=check_s)
+    directory = HERE.parents[1]/'results/ushcn_full/runs' if full else HERE/'runs'
+    directory.mkdir(exist_ok=True,parents=True)
+    (directory/f'{name}-{seed}.json').write_text(json.dumps(dict(name=name,seed=seed,stations=stations,
         common_s=common,setup_s=prep,rows=report)))
 if __name__=='__main__':
-    run(sys.argv[1],int(sys.argv[2]))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('model')
+    parser.add_argument('seed', type=int)
+    parser.add_argument('--full', action='store_true', help='complete graph, development months only')
+    args = parser.parse_args()
+    if args.full:
+        allowed = ('GRF64','GRF256','GRF1024') if args.model.startswith('GRF') else ('IDW','Heat','Poly2','Poly4','Matern2')
+        seeds = (17,39,61,83) if args.model.startswith('GRF') else (17,)
+        if args.model not in allowed or args.seed not in seeds:
+            parser.error('arm or seed outside the frozen full-graph development panel')
+    run(args.model,args.seed,full=args.full)
