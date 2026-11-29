@@ -2,3 +2,7 @@
 __pycache__/
 results/
 .DS_Store
+/theory/hybrid_pilot/results.json
+/theory/station_pilot/data/
+/theory/station_pilot/runs/
+/theory/station_pilot/*.csv
