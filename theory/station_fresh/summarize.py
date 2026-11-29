@@ -61,6 +61,9 @@ for ref,keys,label in [(split[split.model=="IDW"],["budget",*case],"idw"),
     for c in cols:
         split[f"delta_{c}_{label}"] = split[c]-split.pop(f"{c}_{label}")
 split.to_csv(root/"paired.csv",index=False)
+# Regimes share a snapshot but may hold out different vertices.
+mask_scores = split.set_index(["budget","year","month","model","regime"])[["rmse","nlpd"]]
+(mask_scores.xs("cluster",level="regime")-mask_scores.xs("random",level="regime")).to_csv(root/"mask_contrasts.csv")
 for variable,edges,labels in [("km",[0,100,200,np.inf],["<100","100–<200","≥200"]),
                              ("hops",[0,5,9,np.inf],["1–4","5–8",">8"])]:
     sites["bin"] = pd.cut(sites[variable],edges,right=False,labels=labels)
