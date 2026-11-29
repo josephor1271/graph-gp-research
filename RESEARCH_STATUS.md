@@ -23,7 +23,7 @@ Task A’s implementation-specific moment assembly and measured downstream conse
 
 ## Remaining experiments · pending review
 
-1. Review the USHCN budget criterion and freeze any fresh evaluation choices before using the reserved January/July 2012 and 2014 fields. Preserve the two mask regimes, noise-inclusive scores and distance strata.
+1. Review the full-graph USHCN development qualification. None of the 64-, 256- or 1,024-walk GRF budgets passed in either regime across four feature seeds. The five deterministic arms and fresh design are frozen. January/July 2012 and 2014 remain reserved. [Development scores and standalone/amortized costs](theory/station_full/RESULTS.md) · [Frozen full-graph protocol](theory/station_full/PROTOCOL.md)
 2. Obtain the prescribed ERA5 export, verify coordinates, level order, split, checksum and observed-only normalization, then reproduce the designated GeneralGRF baseline before a polynomial comparison.
 3. The theory reviews propose a prospective risk-at-fixed-cost comparison on independent fits and deployment-like masks, including direct polynomial, exact-test-feature and precision baselines. Its priority depends on the development evidence. The existing results do not establish a general degree or walk-budget selector.
 
