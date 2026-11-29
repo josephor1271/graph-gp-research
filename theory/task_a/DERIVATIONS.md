@@ -155,4 +155,3 @@ The sign can change with the data. The extreme eigenvalues of $B+\Delta_S$ are b
 | Mean Gram, $W=1024$ | .50488 | .44393 | 1.46763 | 11.5716 |
 
 Thus a positive bias can materially reduce conditioning difficulties while changing predictions and uncertainty. For an individual draw both the training and cross blocks fluctuate. Inversion and log determinant are nonlinear. [COUNTEREXAMPLES.md](COUNTEREXAMPLES.md) computes the average of per-draw posterior means and variances and exhibits the difference from conditioning with $\mathbb E\widehat K$. Comparing held-out RMSE after learning in PR #23 does not isolate this bias.
-

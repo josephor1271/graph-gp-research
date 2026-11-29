@@ -88,4 +88,3 @@ VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$repo/results/traffic_env/bin/p
 ~~~
 
 The tables use NumPy 1.26.4. A repeat under NumPy 2.4.3 reproduced the exact checks, action predictions and scientific comparisons, with small differences in multinomial draws at $W=1024$. The fixed-budget Monte Carlo standard errors describe integration over feature banks for this split. They do not measure generalization to a new graph or dataset.
-

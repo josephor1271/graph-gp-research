@@ -57,4 +57,3 @@ OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python3 -B theory/task_b/verify_
 ~~~
 
 The first script checks the bounds, precision representation, heat scaling and counterexamples. The second prints all 48 graph/teacher/density/design combinations, including mean oracle risk, six excess risks and the blind information and fraction for root degree two. [Bound checks](verify_bounds.py) · [Design experiment](verify_locality.py)
-

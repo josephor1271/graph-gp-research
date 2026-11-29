@@ -113,4 +113,3 @@ if __name__ == "__main__":
     saved = repo / "results/operator_pilot/final"
     compare(saved / "n5000_r12")
     score_endpoints(repo, saved / "n1000_r12")
-

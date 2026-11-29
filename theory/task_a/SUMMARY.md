@@ -45,4 +45,3 @@ results/traffic_env/bin/python -B theory/task_a/verify_pinned.py
 ## Remaining question
 
 The saved endpoints now separate changes in empirical RMSE from substituting parameters, the mean kernel and the realized kernel in one specified order. The expected train-walk and test-walk contributions across repeated fits on new road data remain unmeasured.
-

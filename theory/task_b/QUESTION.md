@@ -13,4 +13,3 @@ The heat family is $K=\gamma e^{-tL}$ and the Matérn family is $K=\gamma(aI+L)^
 The motivating implementation squares the root on the full graph before selecting a covariance block. The public pilot used a degree-two root, and the degree-four study used eight sparse Laplacian products per covariance action. The cost question here concerns that full-vector recurrence and, separately, an exact sparse-precision algorithm for an integer-order Matérn. [PR #23 construction](https://github.com/josephor1271/graph-gp-research/blob/8a89675c0306f757c1d284d85d9f97d16accfb2f/experiment_operator_pilot.py#L23-L66) · [Degree-four study](https://github.com/josephor1271/graph-gp-research/blob/ad9f8c7270e4b48d1ee837e039c634b64d1c4e39/HIGHER_DEGREE_SCALING.md)
 
 [Derivations](DERIVATIONS.md) · [Controlled checks](NUMERICS.md) · [Literature](LITERATURE.md) · [Counterexamples](COUNTEREXAMPLES.md) · [Summary](SUMMARY.md)
-

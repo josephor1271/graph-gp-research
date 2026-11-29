@@ -134,4 +134,3 @@ if __name__ == "__main__":
     check_boundary()
     check_heat_length()
     check_fractional_matern()
-

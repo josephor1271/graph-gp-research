@@ -1,5 +1,7 @@
 # A readable graph heat GP
 
+The [research status](RESEARCH_STATUS.md) summarizes the completed studies, reviewer judgments and outstanding experiments. The [reproduction guide](REPRODUCTION.md) lists the frozen inputs and verification commands.
+
 Question: can a sparse Chebyshev heat covariance replace a dense heat kernel in
 the same ordinary GPyTorch ExactGP, with checked values and heat-time gradients?
 

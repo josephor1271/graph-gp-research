@@ -170,4 +170,3 @@ if __name__ == "__main__":
     two_vertex_check()
     print("Exact independent two-vertex risk enumeration passed.")
     risk_sweep()
-

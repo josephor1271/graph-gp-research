@@ -30,4 +30,3 @@ For the ring the stored Laplacian is exactly symmetric. On the saved road matric
 The first milestone concerns both the single-walk length matrices and the resulting same-feature Gram. Fixed-parameter GP calculations use centered observations and a positive observation-noise variance. Refitting the root or noise to a sampled basis, integrating over hyperparameters, and solver error are outside these moment identities.
 
 The second milestone asks how much excess held-out squared prediction error is due to the training walks and how much comes from sampling a fresh test row. Generate data independently from the deterministic polynomial GP at a fixed graph, root and positive noise. Compare exact, mean-kernel, realized and exact-test predictors on the same split. Evaluate train-only refitting as a separate experiment and trace the PR's actual scoring paths. [Risk analysis](PREDICTIVE_RISK.md) · [Numerical results](RISK_RESULTS.md)
-

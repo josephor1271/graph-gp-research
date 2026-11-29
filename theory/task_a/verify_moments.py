@@ -134,4 +134,3 @@ if __name__ == "__main__":
     check_gram_and_gp()
     print("exact Gram means, variances at W=1,2,3 and two-vertex posterior check passed")
     check_ring()
-
