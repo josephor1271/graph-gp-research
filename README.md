@@ -94,7 +94,7 @@ is implemented.
 Actual setup/validation commands (from this directory unless absolute):
 
 ```sh
-python3 -m venv /Users/josephortega/graph-gp-research/.venv
+python3 -m venv .venv
 .venv/bin/python -m pip install torch==2.11.0 gpytorch==1.15.2 linear_operator==0.6.1 numpy==2.4.4 scipy==1.17.1 matplotlib==3.10.8
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pip check
