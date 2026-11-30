@@ -172,6 +172,9 @@ def operator_case(graph, train, test, y, directory, fingerprint, regime, arm, bu
 
 def run(n, regime, arm):
     assert n in (5000,10000) and regime in ("H","M","L")
+    output = OUT/f"case_{n}_{regime}_{arm}.json"
+    if output.exists():
+        raise FileExistsError(f"Preserve existing case before repeating: {output}")
     assert (OUT/"continuity.json").is_file()
     qualified = json.loads((OUT/"qualification.json").read_text())
     if arm=="Heat32" and not qualified["budget"]:
@@ -198,7 +201,9 @@ def run(n, regime, arm):
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1048576 if sys.platform=="darwin" else 1024)
     row.update(n=n,regime=regime,arm=arm,rmse=rmse,amortized=amortized,standalone=amortized+row["walk"],
                process_peak_mib=rss, fingerprint=fp, target_sha=prior.sha(y.numpy().tobytes()))
-    (OUT/f"case_{n}_{regime}_{arm}.json").write_text(json.dumps(row,indent=2))
+    if arm == "J5":
+        row["largest_child_mib"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / (1048576 if sys.platform=="darwin" else 1024)
+    output.write_text(json.dumps(row,indent=2))
     print(n,regime,arm,rmse,amortized,flush=True)
 
 

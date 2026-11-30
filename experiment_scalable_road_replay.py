@@ -1,6 +1,7 @@
 """Replay pinned PR17/22 controls from an external ignored results archive."""
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 from unittest.mock import patch
@@ -10,6 +11,8 @@ import experiment_learned_kernel_numerical_learning as learning
 
 prior = learning.prior
 OUT = Path(__file__).resolve().parent / "results/scalable_road"
+HIGH_SHA = "122cd943a96ceb1472fe8e0312227614d61eca56e5c123c75074959e0b243a70"
+assert prior.sha((OUT / "experiment_higher_degree_scaling.py").read_bytes()) == HIGH_SHA
 sys.path.insert(0, str(OUT))
 import experiment_higher_degree_scaling as high
 
@@ -21,15 +24,25 @@ def archive():
 def replay():
     old = archive() / "learned_kernel_scaling_final"
     higher = archive() / "higher_degree_scaling"
-    sources = json.loads((old / "protocol.json").read_text())["sources"]
+    protocol = json.loads((old / "protocol.json").read_text())
+    sources = protocol["sources"]
+    for directory, expected in zip((prior.CORE, prior.UPSTREAM), protocol["upstream"], strict=True):
+        assert subprocess.check_output(["git","-C",str(directory),"rev-parse","HEAD"], text=True).strip() == expected
+    assert protocol["settings"] == dict(probes=32, lanczos=16, cg=.0001, maxCG=1000, degree=6,
+                                        J=3, halt=.5, lr=.05, decay=.01, threads=4, workers=4)
+    selection = json.loads((higher / "selection.json").read_text())
+    assert selection["W"] == 4096 and selection["budget"] == [128,24]
     checks = {}
     for label, entries in [("17", sources), ("22", {name: digest for digest, name in
             (line.split() for line in (higher / "freeze.sha").read_text().splitlines())})]:
         checks[label] = {}
         for name, expected in entries.items():
             path = OUT / name if name == "experiment_higher_degree_scaling.py" else Path(name)
-            if path.is_file():
-                checks[label][name] = dict(expected=expected, current=prior.sha(path.read_bytes()))
+            if name.startswith("results/"):
+                path = archive() / Path(name).relative_to("results")
+            checks[label][name] = dict(expected=expected, current=prior.sha(path.read_bytes()))
+    assert all(v["current"] == v["expected"] for entries in checks.values() for v in entries.values())
+    assert (higher / "n5000_r0_J5_W4096.json").is_file()
     with patch.object(prior, "OUT", OUT):
         graph, ys, train, test, scales, directory, fingerprint, _ = prior.inputs(5000, 0)
     reference = json.loads((old / "n5000_r0_0_Poly_W0_100.json").read_text())
