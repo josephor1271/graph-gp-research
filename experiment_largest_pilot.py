@@ -123,6 +123,8 @@ def score(index,kind,arm):
     out = OUT/f"case_{index}_{kind}_{arm}.json"
     if out.exists():
         raise FileExistsError(out)
+    selection = json.loads(Path("LARGEST_SELECTION.json").read_text())
+    assert selection["qualification_sha256"] == prior.sha((OUT/"qualification.json").read_bytes())
     graph,L,flows,points = data()
     train,test,y,center,scale = case(flows,points,index,kind)
     observed = flows[index,train]
