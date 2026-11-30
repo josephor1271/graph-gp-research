@@ -13,7 +13,7 @@ def distances(a,b):
         return np.column_stack((np.cos(lat)*np.cos(lon),np.cos(lat)*np.sin(lon),np.sin(lat)))
     return 12742*np.arcsin(np.clip(cdist(sphere(a),sphere(b))/2,0,1))
 
-def dataset(*, full=False):
+def dataset(*, full=False, years=(2010,)):
     lines = sorted((HERE/'data/stations.txt').read_text().splitlines())
     xy = np.array([[float(x[12:20]),float(x[21:30])] for x in lines])
     ids = np.argsort(distances(xy,[[41,-93]]).ravel(),kind='stable')
@@ -34,25 +34,29 @@ def dataset(*, full=False):
         assert np.all(d[np.triu_indices(len(ids), 1)] > 0) and np.all(w > 0)
         np.testing.assert_allclose((lap - lap.T).data, 0, atol=1e-14)
         np.testing.assert_allclose(lap @ np.sqrt(adj.sum(1).A1), 0, atol=1e-12)
-    y = np.full((2,len(ids)),np.nan)
+    offsets = {str(year).encode(): 2*i for i,year in enumerate(years)}
+    y = np.full((2*len(years),len(ids)),np.nan)
     with tarfile.open(HERE/'data/tavg.tar.gz') as archive:
         for member in archive:
             code = Path(member.name).name.split('.')[0]
             if code not in stations:
                 continue
             for row in archive.extractfile(member):
-                if row[12:16]!=b'2010':
+                if row[12:16] not in offsets:
                     continue
                 for season, offset in enumerate((16,70)):
                     value = int(row[offset:offset+6])
                     if value != -9999 and row[offset+6:offset+7]!=b'E' and row[offset+7:offset+8]==b' ':
-                        y[season,stations.index(code)] = value/100
+                        y[offsets[row[12:16]]+season,stations.index(code)] = value/100
     return lap,d,csgraph.shortest_path(adj,unweighted=True),y,stations
 
-def masks(values,d,month):
-    rng = np.random.default_rng(4100+month)
+def masks(values,d,month,*,budget=48,seed_base=4100):
+    rng = np.random.default_rng(seed_base+month)
     order = rng.permutation(np.flatnonzero(np.isfinite(values)))
-    assert len(order)>=80
-    yield 'random',order[:48],order[48:80]
-    train = order[np.argsort(d[order[0],order],kind='stable')[:48]]
-    yield 'cluster',train,order[~np.isin(order,train)][:32]
+    assert len(order)>=budget+32
+    cluster = order[np.argsort(d[order[0],order],kind='stable')]
+    for regime, ranked in [('random',order), ('cluster',cluster)]:
+        # Lock the original 48-observation test sites before adding any observations.
+        test = order[~np.isin(order,ranked[:48])][:32]
+        train = ranked[~np.isin(ranked,test)][:budget]
+        yield regime,train,test
