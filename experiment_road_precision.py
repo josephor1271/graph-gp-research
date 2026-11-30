@@ -15,11 +15,11 @@ def covariance(factor, power, scale, rhs):
     return scale * rhs
 
 
-def posterior(L, train, y, params, power):
+def posterior(L, train, y, params, power, mean_only=False):
     """Use det(K_oo+vI)=v^m det(P)/det(Q); complete the quadratic at its mode."""
     s, h, v = params
     scale, noise = np.exp(s), np.exp(v)
-    shifted, base = prior_factor(L, h)
+    shifted = L + sp.eye(L.shape[0], format="csc") * np.exp(h)
     Q = (shifted if power == 1 else shifted @ shifted) / scale
     mask = np.zeros(L.shape[0])
     mask[train] = 1 / noise
@@ -27,6 +27,9 @@ def posterior(L, train, y, params, power):
     rhs = np.zeros_like(mask)
     rhs[train] = y / noise
     mean = factor.solve(rhs)
+    if mean_only:
+        return mean
+    base = splu(shifted, permc_spec="MMD_AT_PLUS_A")
     prior_logdet = power * np.log(np.abs(base.U.diagonal())).sum() - len(mask) * s
     logdet = np.log(np.abs(factor.U.diagonal())).sum() - prior_logdet + len(train) * v
     quadratic = np.sum((y - mean[train])**2) / noise + mean @ (Q @ mean)
