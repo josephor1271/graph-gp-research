@@ -44,7 +44,7 @@ def timed(function, *args):
     return value, perf_counter()-start
 
 
-def precision_case(L, train, test, y, power):
+def precision_case(L, train, test, y, power, profile=False):
     start = perf_counter()
     x = np.array([0., 0., np.log(.6932471805599453)])
     obs = y[train]
@@ -65,13 +65,22 @@ def precision_case(L, train, test, y, power):
         return precision.posterior(L, train, obs, params, power, mean_only=True)
     _, row["initial_prediction_s"] = timed(predict, x)
     evals = 0
+    gradient_s = 0.
+    def jac(params):
+        nonlocal gradient_s
+        value, elapsed = timed(precision.gradient, objective, params)
+        gradient_s += elapsed
+        return value
     start = perf_counter()
-    fit = minimize(objective, x, jac=lambda p: precision.gradient(objective, p),
+    fit = minimize(objective, x, jac=jac,
                    bounds=[(-8,8),(-6,4),(-9,2)], method="L-BFGS-B",
                    options=dict(maxiter=100, gtol=1e-5, ftol=1e-9))
     row.update(training=perf_counter()-start, steps=fit.nit, objective_evals=evals,
                convergence=fit.message, final=fit.x.tolist(), nll=float(fit.fun))
     assert fit.success, fit.message
+    if profile:
+        row.update(gradient_s=gradient_s, gradient_evals=fit.njev, fill={})
+        precision.posterior(L, train, obs, fit.x, power, fill=row["fill"])
     mean, row["prediction"] = timed(predict, fit.x)
     s,h,v = fit.x
     alpha = (obs-mean[train])/np.exp(v)
