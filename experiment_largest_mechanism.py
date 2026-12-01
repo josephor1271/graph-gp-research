@@ -128,6 +128,7 @@ def continuation(model, arm, gram, basis, train, test, y, scale, trace_seed):
     model.train()
     optimizer = torch.optim.AdamW(model.parameters(),lr=.01,weight_decay=0.)
     mll = gpytorch.mlls.ExactMarginalLogLikelihood(model.likelihood,model)
+    obs = torch.from_numpy(train)
     sparse_s = 0.
     report = {}
     torch.manual_seed(trace_seed)
@@ -136,7 +137,7 @@ def continuation(model, arm, gram, basis, train, test, y, scale, trace_seed):
             start = perf_counter()
             for _ in range(50):
                 optimizer.zero_grad()
-                loss = -mll(model(train),y[train])
+                loss = -mll(model(obs),y[obs])
                 loss.backward()
                 assert torch.isfinite(loss) and all(torch.isfinite(p.grad).all() for p in model.parameters())
                 optimizer.step()
