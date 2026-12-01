@@ -29,10 +29,6 @@ def load_bank(graph, train, y, seed, walks):
     return model, basis, prior.sha((directory/f"walks_{walks}.pt").read_bytes())
 
 
-def raw_params(model):
-    return dict(model.named_parameters())
-
-
 def coefficients(model, arm):
     if arm == "J3":
         return model.covar_module.modulation_function
@@ -149,6 +145,7 @@ def continuation(model, arm, gram, basis, train, test, y, scale, trace_seed):
 
 
 def run(index, kind, extend):
+    assert index in (0,1,2) and kind in ("random","regional")
     graph,L,flows,points = data()
     train,test,y,_,scale = case(flows,points,index,kind)
     observed,targets = train.numpy(),test.numpy()
@@ -176,7 +173,7 @@ def run(index, kind, extend):
     covariances = {}
     for arm,model,basis in (("Poly2",poly,exact),("J3",original,banks[31])):
         with torch.no_grad():
-            for key,param in raw_params(model).items():
+            for key,param in model.named_parameters():
                 param.copy_(torch.tensor(saved[arm]["final"][key]))
         gram = observed_gram(basis,observed)
         K,mean,record = reference(model,arm,gram,basis,observed,targets,y,scale)
@@ -207,5 +204,7 @@ if __name__ == "__main__":
     stage = sys.argv[1]
     if stage == "continue":
         run(0,sys.argv[2],True)
-    else:
+    elif stage == "endpoint":
         run(int(sys.argv[2]),sys.argv[3],False)
+    else:
+        raise ValueError(f"Unknown stage: {stage}")
