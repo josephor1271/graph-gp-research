@@ -205,13 +205,13 @@ def learn(label,kind):
             base = cls(graph)
             base.rw_mats = native.covar_module.rw_mats
             model.covar_module.base_kernel = base
-            holder["sampled"] = scipy_bank(native)
+            holder["native"] = native
         holder["model"] = model
         return model,elapsed
 
     # Separate guarded starting-state check. Keep dense references outside the timer.
     model,_ = matched(graph,train,y,OUT,seed,"Poly2",None)
-    basis = holder.get("sampled",exact)
+    basis = scipy_bank(holder["native"]) if label!="Poly2" else exact
     gram = observed_gram(basis,train.numpy())
     def state(model):
         arm = "Poly2"
@@ -234,6 +234,7 @@ def learn(label,kind):
     assert all(s["inference"]["residual"]<=2e-4 and s["inference"]["max_prediction_error"]<=.002
                for s in (initial,final))
     row.update(arm=label,kind=kind,walks=W if label!="Poly2" else 0,rmse=final["rmse"],
+               iterative_rmse=float(scale*np.sqrt(np.mean((prediction-y[test].numpy())**2))),
                initial=initial,finite=final,
                transported=reference(model,"Poly2",observed_gram(exact,train.numpy()),exact,
                                      train.numpy(),test.numpy(),y,scale)[2],
