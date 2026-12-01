@@ -16,6 +16,7 @@ import scipy.sparse as sp
 import torch
 
 import experiment_confirmatory_road as road
+from experiment_confirmatory_road import build as build_model
 from experiment_largest_mechanism import (
     OUT as ENDPOINTS, SEEDS, comparisons, load_bank, measured, observed_gram,
     reference, root, variance_terms,
@@ -102,7 +103,7 @@ def file_bank(label, seed):
 
 
 def initialize(graph, train, y, directory, walks, seed):
-    return road.build(graph,train,y,directory,seed,"J3",walks)
+    return build_model(graph,train,y,directory,seed,"J3",walks)
 
 
 def scipy_bank(native):
@@ -122,7 +123,7 @@ def fixed():
         train,_,y,_,_ = case(flows,points,0,kind)
         banks = {}
         for seed in SEEDS:
-            original,archive,_ = load_bank(graph,train,y,seed,W)
+            _,archive,_ = load_bank(graph,train,y,seed,W)
             for label in ("L","A"):
                 native,elapsed = initialize(operators[label],train,y,file_bank(label,seed),W,seed)
                 sampled = scipy_bank(native)
@@ -194,10 +195,9 @@ def learn(label,kind):
     exact = polynomial["L"]
     seed = 31
     holder = {}
-    original_build = road.build
 
     def matched(graph, train, y, directory, seed, arm, walks):
-        model,_ = original_build(graph,train,y,OUT,seed,"Poly2")
+        model,_ = build_model(graph,train,y,OUT,seed,"Poly2")
         elapsed = 0.
         if label!="Poly2":
             native,elapsed = initialize(operator,train,y,file_bank(label,seed),W,seed)
