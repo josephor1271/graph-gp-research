@@ -49,24 +49,24 @@ def inputs(n, r):
     return graph, laplacian, observations, train, test, directory, fingerprint
 
 
-def build(graph, train, y, directory, r, arm):
+def build(graph, train, y, directory, r, arm, walks=None):
     if arm in ("HeatWide", "Heat32"):
         return wide(graph, train, y, directory), 0.
-    name, walks = HISTORICAL[arm]
-    return prior.construct(graph, train, y, name, walks, directory, r)
+    name, historical_walks = HISTORICAL[arm]
+    return prior.construct(graph, train, y, name, historical_walks if walks is None else walks, directory, r)
 
 
-def fit_operator(graph, train, test, y, directory, r, arm, steps, checkpoint=None):
+def fit_operator(graph, train, test, y, directory, r, arm, steps, checkpoint=None, *, walks=1024, budget=(32, 16)):
     if arm == "J3":
-        assert (directory / "walks_1024.pt").is_file(), "Prepare the common bank first"
+        assert (directory / f"walks_{walks}.pt").is_file(), "Prepare the common bank first"
     start = perf_counter()
-    model, walk = build(graph, train, y, directory, r, arm)
+    model, walk = build(graph, train, y, directory, r, arm, walks if arm == "J3" else None)
     optimizer = torch.optim.AdamW(model.parameters(), lr=.05, weight_decay=.01)
     mll = gpytorch.mlls.ExactMarginalLogLikelihood(model.likelihood, model)
     setup = perf_counter() - start
     trace_seed = 781000 + len(y) + 100000*r
     elapsed = 0.
-    with heat_context(arm), learning.inference(), iterations() as counts:
+    with heat_context(arm), learning.inference(*budget), iterations() as counts:
         torch.manual_seed(trace_seed)
         start = perf_counter()
         for step in range(1, steps + 1):
