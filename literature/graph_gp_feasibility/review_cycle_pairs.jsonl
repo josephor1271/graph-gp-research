@@ -1,0 +1,6 @@
+{"degree": 2, "mask": "singleton", "n": 368, "m": 64, "covered": 1.0, "active": 0.8695652173913043, "rank": 1, "min_eig": -8.145850231629513e-15, "max_eig": 130.49819756725694}
+{"degree": 2, "mask": "equal_lag", "n": 368, "m": 64, "covered": 1.0, "active": 0.6956521739130435, "rank": 2, "min_eig": -2.571035565588495e-15, "max_eig": 131.52263240055987}
+{"degree": 2, "mask": "diverse", "n": 368, "m": 64, "covered": 1.0, "active": 0.6521739130434783, "rank": 4, "min_eig": 0.0010154870045380878, "max_eig": 142.4650333562264}
+{"degree": 4, "mask": "singleton", "n": 1376, "m": 128, "covered": 1.0, "active": 0.8372093023255814, "rank": 1, "min_eig": -3.0699861814643595e-13, "max_eig": 558.3906896700452}
+{"degree": 4, "mask": "equal_lag", "n": 1376, "m": 128, "covered": 1.0, "active": 0.6511627906976745, "rank": 2, "min_eig": -1.345599668820033e-13, "max_eig": 558.9928969343339}
+{"degree": 4, "mask": "diverse", "n": 1376, "m": 128, "covered": 1.0, "active": 0.627906976744186, "rank": 6, "min_eig": 1.5539836659938638e-05, "max_eig": 574.6544236792548}
